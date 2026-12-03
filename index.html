@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Todas de la misma clase</title>
+<meta name="theme-color" content="#0c0e13">
+<meta name="description" content="Práctica de cuartetos de la ordenación Tamariz.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Misma clase">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#0c0e13}
+body{margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+/* Layout: una sola columna centrada; pantalla 1 = ranura de carta con dos paneles laterales, pantalla 2 = cadena horizontal carta elegida -> 3 columnas bajo un haz de luz */
+:root{
+  --bg:#0c0e13; --bg2:#151923; --panel:#1a1f2b; --line:#2b3243;
+  --fg:#ece7da; --mute:#8f96a8;
+  --brass:#e9b949; --brass-hi:#ffe09a;
+  --ivory:#f7f2e6; --ink:#15171c; --red:#b8262f;
+  --back-a:#4a1830; --back-b:#6d2a46;
+  --font-display:"Bodoni Moda","Didot",Georgia,serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{height:100%}
+body{
+  background:radial-gradient(1100px 600px at 50% -10%,#1b2030 0%,transparent 70%),var(--bg);
+  background-color:var(--bg);
+  color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px 14px;
+}
+.wrap{max-width:1000px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:clamp(6px,1.6dvh,16px);min-width:0}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2dvh,22px)}
+.screen .actions{margin-top:0!important}
+header{text-align:center}
+.eyebrow{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--brass)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(1.5rem,min(6vw,6.5dvh),3.2rem);line-height:1.05;margin:.25rem 0 0;text-wrap:balance;letter-spacing:.01em}
+.sub{color:var(--mute);margin:.6rem auto 0;max-width:52ch;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brass-hi);outline-offset:3px}
+
+/* ---------- cartas ---------- */
+.card{width:var(--cw);aspect-ratio:5/7;perspective:900px;position:relative;font-size:calc(var(--cw)*.27);flex:none}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,.7,.2,1)}
+.card.up .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:.5em;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 .5em 1.4em rgba(0,0,0,.55)}
+.back{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 .35em,transparent .35em .7em),
+    linear-gradient(160deg,var(--back-b),var(--back-a));
+  border:.28em solid var(--ivory);
+}
+.back::after{content:"";position:absolute;inset:.35em;border:1px solid rgba(233,185,73,.7);border-radius:.25em}
+.front{background:var(--ivory);color:var(--ink);transform:rotateY(180deg);border:1px solid #d9d1bd}
+.front.red{color:var(--red)}
+.c{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:600;font-family:var(--font-display)}
+.c b{font-size:1.15em;font-weight:700}
+.c i{font-style:normal;font-size:1em;margin-top:.1em}
+.c.tl{top:.45em;left:.4em}
+.c.br{bottom:.45em;right:.4em;transform:rotate(180deg)}
+.pip{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6em}
+
+/* ---------- pantalla 1 ---------- */
+.screen[hidden]{display:none}
+.picker{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+.slot{--cw:clamp(90px,28dvh,180px);justify-self:center;position:relative}
+.slot-btn{width:var(--cw);aspect-ratio:5/7;border-radius:12px;border:2px dashed var(--line);background:rgba(255,255,255,.02);display:grid;place-items:center;text-align:center;padding:10px;color:var(--mute);transition:border-color .2s,box-shadow .2s,background .2s;position:relative;font-size:.85rem}
+.slot-btn:hover,.slot.open .slot-btn{border-color:var(--brass);box-shadow:0 0 0 4px rgba(233,185,73,.14)}
+.slot-btn .card{position:absolute;inset:0;width:100%;height:auto;font-size:calc(var(--cw)*.27)}
+.slot-btn .face{position:absolute}
+.slot-btn.filled{border-style:solid;border-color:transparent;background:none;padding:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;opacity:0;pointer-events:none;transition:opacity .25s,transform .3s}
+.panel h2{margin:0 0 12px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.p-left{justify-self:end;transform:translateX(24px)}
+.p-right{justify-self:start;transform:translateX(-24px)}
+.picker.open .panel{opacity:1;pointer-events:auto;transform:none}
+.vals{display:grid;grid-template-columns:repeat(5,44px);gap:8px}
+.suits{display:grid;grid-template-columns:repeat(2,84px);gap:8px}
+.opt{height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);font-family:var(--font-display);font-weight:700;font-size:1.05rem;transition:background .15s,border-color .15s,transform .1s}
+.opt:hover{border-color:var(--brass)}
+.opt:active{transform:scale(.96)}
+.opt.on{background:var(--brass);color:#1a1405;border-color:var(--brass)}
+.suits .opt{height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:2rem;line-height:1}
+.suits .opt small{font-family:var(--font-body);font-weight:500;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.suits .opt.r{color:#e0535b}.suits .opt.r.on{color:#7d1219}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.btn{padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:500;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){border-color:var(--brass)}
+.btn.primary{background:var(--brass);color:#1a1405;border-color:var(--brass);font-weight:600}
+.btn.primary:hover:not(:disabled){background:var(--brass-hi)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+kbd{font-family:var(--font-body);font-size:.75rem;border:1px solid currentColor;border-radius:5px;padding:1px 6px;margin-left:6px;opacity:.75}
+.hint{text-align:center;color:var(--mute);font-size:.9rem;margin:0}
+
+/* ---------- pantalla 2 ---------- */
+.stage{--cw:clamp(36px,min(calc((100vw - 32px - 100px)/4),calc((100dvh - 490px)/2.8)),116px);--colw:max(var(--cw),9.4rem);
+  display:flex;justify-content:center;align-items:flex-start;gap:6px;padding:3.2rem 0 1rem;overflow:hidden;position:relative}
+.col{width:var(--colw);display:flex;flex-direction:column;align-items:center;position:relative;transition:opacity .5s}
+.stage.spot .col:not(.lit){opacity:.36}
+.col::before{content:"";position:absolute;inset:-1.6rem -1.4rem -1.4rem;pointer-events:none;opacity:0;transition:opacity .7s;z-index:-1;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,226,160,.22),rgba(255,226,160,.07) 60%,transparent 100%)}
+.col::after{content:"";position:absolute;left:50%;top:-3.2rem;width:240%;height:calc(100% + 3.2rem);transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .7s;z-index:-1;
+  background:radial-gradient(ellipse 36% 100% at 50% 0%,rgba(255,232,170,.26),rgba(255,232,170,.08) 55%,transparent 80%);filter:blur(8px)}
+.col.lit .card .face{box-shadow:0 0 26px rgba(255,226,160,.4),0 .5em 1.4em rgba(0,0,0,.55)}
+.stage{isolation:isolate}
+.col.lit::before,.col.lit::after{opacity:1}
+.slot2{display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.35rem 0;width:100%}
+.slot2+.slot2{margin-top:1rem}
+.lab{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:.15rem .55rem;min-height:2.9rem;text-align:center;align-content:center}
+.lab .t{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.lab .num{font-family:var(--font-display);font-weight:700;font-size:1.9rem;line-height:1;color:var(--brass-hi);font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(233,185,73,.5);opacity:0;transform:translateY(6px);transition:opacity .5s .5s,transform .5s .5s}
+.lab.show .num{opacity:1;transform:none}
+.ghost{visibility:hidden}
+.arrow{width:clamp(14px,3vw,44px);flex:none;display:flex;flex-direction:column;align-items:center}
+.arrow .ar{height:calc(var(--cw)*1.4);display:grid;place-items:center;color:var(--brass);width:100%}
+.arrow svg{width:100%;height:auto;max-height:28px;overflow:visible}
+.chosen .lab .t{color:var(--brass)}
+.progress{display:flex;gap:8px;justify-content:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .3s}
+.dot.on{background:var(--brass)}
+@media (max-width:640px){
+  .picker{grid-template-columns:1fr;justify-items:center;min-height:0}
+  .p-left,.p-right{justify-self:center;transform:none;order:2}
+  .slot{order:1}
+  .picker:not(.open) .panel{display:none}
+  .vals{grid-template-columns:repeat(5,40px)}
+  .slot{--cw:clamp(60px,12dvh,110px)}
+  .suits{grid-template-columns:repeat(4,1fr)}
+  .suits .opt{height:62px;font-size:1.5rem}
+  .panel{padding:12px}
+  .stage{--cw:clamp(36px,min(calc((100vw - 32px - 100px)/4),calc((100dvh - 520px)/2.8)),116px);--colw:var(--cw);gap:2px}
+  .lab{min-height:3.6rem}
+  .lab .t{font-size:.55rem;letter-spacing:.06em}
+  .lab .num{font-size:1.2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .inner{transition-duration:.01s}.col,.col::before,.col::after,.lab .num{transition-duration:.01s;transition-delay:0s}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Cuartetos · Ordenación Tamariz</div>
+    <h1>Todas de la misma clase</h1>
+    <p class="sub" id="sub">Elige una carta y encuentra las otras tres del cuarteto, en el orden en que aparecen en la baraja.</p>
+  </header>
+
+  <!-- Pantalla 1: elegir carta -->
+  <section class="screen" id="s1">
+    <div class="picker" id="picker">
+      <div class="panel p-left" id="pl"><h2>Valor</h2><div class="vals" id="vals"></div></div>
+      <div class="slot" id="slot">
+        <button class="slot-btn" id="slotBtn" type="button" aria-label="Elegir carta"><span id="slotTxt">Toca para elegir la carta</span></button>
+      </div>
+      <div class="panel p-right" id="pr"><h2>Palo</h2><div class="suits" id="suits"></div></div>
+    </div>
+    <div class="actions" style="margin-top:24px">
+      <button class="btn primary" id="go" type="button" disabled>Ver cuarteto <kbd>Enter</kbd></button>
+    </div>
+  </section>
+
+  <!-- Pantalla 2: cadena -->
+  <section class="screen" id="s2" hidden>
+    <div class="stage spot" id="stage"></div>
+    <div class="progress" id="prog" aria-hidden="true"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <p class="hint" id="hint" style="margin-top:14px">Pulsa <kbd>Espacio</kbd> para revelar la siguiente columna</p>
+    <div class="actions" style="margin-top:18px">
+      <button class="btn primary" id="next" type="button">Siguiente <kbd>Espacio</kbd></button>
+      <button class="btn" id="again" type="button">Otra carta</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // Ordenación Tamariz, posiciones 1 a 52 (valor + palo: C trébol, D diamante, H corazón, S pica)
+  var STACK="4C 2H 7D 3C 4H 6D AS 5H 9S 2S QH 3D QC 8H 6S 5S 9H KC 2D JH 3S 8S 6H 10C 5D KD 2C 3H 8D 5C KS JD 8C 10S KH JC 7S 10H AD 4S 7H 4D AC 9C JS QD 7C QS 10D 6C AH 9D".split(" ");
+  var VALUES=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  var SUITS=[{k:"C",g:"♣︎",n:"Tréboles",r:false},{k:"D",g:"♦︎",n:"Diamantes",r:true},{k:"H",g:"♥︎",n:"Corazones",r:true},{k:"S",g:"♠︎",n:"Picas",r:false}];
+  var $=function(id){return document.getElementById(id)};
+  var sel={v:null,s:null}, step=0, cols=[], chosen=null;
+
+  function suit(k){return SUITS.filter(function(x){return x.k===k})[0]}
+  function parse(c){return {v:c.slice(0,-1),s:c.slice(-1)}}
+  function pos(c){return STACK.indexOf(c)+1}
+  function faceHTML(v,sk){
+    var s=sk?suit(sk):null, red=s&&s.r?" red":"", g=s?s.g:"", vv=v||"";
+    return '<div class="face front'+red+'"><span class="c tl"><b>'+vv+'</b><i>'+g+'</i></span><span class="pip">'+g+'</span><span class="c br"><b>'+vv+'</b><i>'+g+'</i></span></div>';
+  }
+  function cardHTML(code,up,extra){
+    var p=parse(code);
+    return '<div class="card'+(up?' up':'')+(extra?' '+extra:'')+'"><div class="inner"><div class="face back"></div>'+faceHTML(p.v,p.s)+'</div></div>';
+  }
+
+  /* ----- pantalla 1 ----- */
+  var vals=$("vals"), suits=$("suits");
+  VALUES.forEach(function(v){
+    var b=document.createElement("button");b.type="button";b.className="opt";b.textContent=v;b.dataset.v=v;b.setAttribute("aria-label","Valor "+v);
+    b.onclick=function(){sel.v=v;refresh();maybeClose()};vals.appendChild(b);
+  });
+  SUITS.forEach(function(s){
+    var b=document.createElement("button");b.type="button";b.className="opt"+(s.r?" r":"");b.dataset.s=s.k;
+    b.innerHTML=s.g+"<small>"+s.n+"</small>";b.setAttribute("aria-label",s.n);
+    b.onclick=function(){sel.s=s.k;refresh();maybeClose()};suits.appendChild(b);
+  });
+  function refresh(){
+    Array.prototype.forEach.call(vals.children,function(b){b.classList.toggle("on",b.dataset.v===sel.v)});
+    Array.prototype.forEach.call(suits.children,function(b){b.classList.toggle("on",b.dataset.s===sel.s)});
+    var btn=$("slotBtn");
+    if(sel.v||sel.s){
+      btn.classList.add("filled");
+      btn.innerHTML='<div class="card up"><div class="inner">'+'<div class="face back"></div>'+faceHTML(sel.v,sel.s)+'</div></div>';
+    }else{
+      btn.classList.remove("filled");btn.innerHTML='<span>Toca para elegir la carta</span>';
+    }
+    $("go").disabled=!(sel.v&&sel.s);
+  }
+  function setOpen(o){$("picker").classList.toggle("open",o);$("slot").classList.toggle("open",o)}
+  function maybeClose(){ if(sel.v&&sel.s) setOpen(false) }
+  $("slot").addEventListener("click",function(){setOpen(!$("picker").classList.contains("open"))});
+
+  /* ----- pantalla 2 ----- */
+  function labelHTML(t,n,show,ghost){
+    return '<div class="lab'+(show?' show':'')+(ghost?' ghost':'')+'"><span class="t">'+t+'</span><b class="num">'+n+'</b></div>';
+  }
+  function slotHTML(t,code,num,o){
+    o=o||{};
+    return '<div class="slot2'+(o.ghost?' ghost':'')+'">'+labelHTML(t,num,o.show,false)+cardHTML(code,o.up)+'</div>';
+  }
+  var ARROW='<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h34M29 2l7 6-7 6"/></svg>';
+
+  function build(){
+    var code=sel.v+sel.s, p0=pos(code);
+    var others=SUITS.filter(function(s){return s.k!==sel.s}).map(function(s){return sel.v+s.k});
+    others.sort(function(a,b){return ((pos(a)-p0+52)%52)-((pos(b)-p0+52)%52)});
+    chosen=code;
+    cols=others.map(function(c){var p=pos(c);return {low:c,lowN:p,top:STACK[p%52],topN:(p%52)+1}});
+    var h='';
+    h+='<div class="col chosen lit" data-i="0">'+
+       '<div class="slot2">'+labelHTML("Carta elegida",p0,true)+cardHTML(code,true)+'</div></div>';
+    cols.forEach(function(c,i){
+      h+='<div class="arrow"><div class="slot2"><div class="ghost">'+labelHTML("x",0)+'</div><div class="ar">'+ARROW+'</div></div></div>';
+      h+='<div class="col" data-i="'+(i+1)+'">'+
+         slotHTML("Carta a encontrar",c.low,c.lowN)+
+         slotHTML("Carta posterior",c.top,c.topN)+'</div>';
+    });
+    $("stage").className="stage spot";
+    $("stage").innerHTML=h;
+    step=0;paint();
+  }
+  function paint(){
+    Array.prototype.forEach.call($("prog").children,function(d,i){d.classList.toggle("on",i<=step)});
+    var all=document.querySelectorAll("#stage .col");
+    Array.prototype.forEach.call(all,function(c,i){c.classList.toggle("lit",i===step&&step<=3)});
+    $("stage").classList.toggle("spot",step<=3);
+    var done=step>=4;
+    $("hint").innerHTML=done?"Cuarteto completo. Prueba con otra carta.":"Pulsa <kbd>Espacio</kbd> para revelar la siguiente columna";
+    $("next").hidden=done;
+  }
+  function advance(){
+    if(step===2){ // última columna: se revela y el haz desaparece
+      reveal(3);step=4;paint();return;
+    }
+    step++;reveal(step);paint();
+  }
+  function reveal(i){
+    var col=document.querySelector('#stage .col[data-i="'+i+'"]');
+    if(!col)return;
+    var cards=col.querySelectorAll(".card"), labs=col.querySelectorAll(".lab");
+    cards.forEach(function(c,k){setTimeout(function(){c.classList.add("up")},k*350)});
+    labs.forEach(function(l){l.classList.add("show")});
+  }
+  // en la columna 3 no hay cuarto paso: al revelarla, step pasa a 4 (sin haz)
+
+  function show(n){
+    $("s1").hidden=n!==1;$("s2").hidden=n!==2;$("sub").hidden=n===2;
+    $("sub").textContent=n===1?"Elige una carta y encuentra las otras tres del cuarteto, en el orden en que aparecen en la baraja.":"Cada cuarteto sigue el orden de la baraja: de la carta elegida, hacia delante.";
+  }
+  $("go").onclick=function(){ if(sel.v&&sel.s){show(2);build()} };
+  $("next").onclick=advance;
+  $("again").onclick=function(){sel={v:null,s:null};refresh();setOpen(false);show(1)};
+  document.addEventListener("keydown",function(e){
+    var on2=!$("s2").hidden;
+    if(on2&&(e.code==="Space"||e.key===" ")){
+      if(document.activeElement&&document.activeElement.tagName==="BUTTON")document.activeElement.blur();
+      e.preventDefault();if(step<4)advance();
+    }else if(!on2&&e.key==="Enter"&&sel.v&&sel.s&&document.activeElement.tagName!=="BUTTON"){
+      $("go").click();
+    }
+  });
+  refresh();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
